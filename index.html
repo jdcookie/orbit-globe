@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Orbit Globe</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='9' fill='%230d2238' stroke='%236ec8ff' stroke-width='2'/><ellipse cx='16' cy='16' rx='15' ry='5' fill='none' stroke='%23ff9a4d' stroke-width='1.5' transform='rotate(-25 16 16)'/></svg>" />
+    <script>
+      // Cesium loads its workers and assets from here (copied by vite-plugin-static-copy).
+      window.CESIUM_BASE_URL = "/cesium/";
+    </script>
+  </head>
+  <body>
+    <div id="globe"></div>
+
+    <header class="brand">
+      <div class="brand-mark">ORBIT<span>/</span>GLOBE</div>
+      <div class="brand-sub" id="status">Loading…</div>
+    </header>
+
+    <aside class="panel launches" id="launch-panel">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="upcoming" aria-selected="true">Upcoming</button>
+        <button role="tab" data-tab="previous" aria-selected="false">Last 30 days</button>
+      </div>
+      <ol class="launch-list" id="launch-list"></ol>
+    </aside>
+
+    <aside class="panel layers" id="layers">
+      <div class="panel-title">Tracked objects</div>
+      <ul id="layer-list"></ul>
+    </aside>
+
+    <section class="panel card" id="card" hidden></section>
+
+    <footer class="panel timebar">
+      <div class="clock">
+        <span class="live-dot" id="live-dot"></span>
+        <span id="sim-time">--</span>
+      </div>
+      <div class="speeds" id="speeds"></div>
+      <button class="live-btn" id="live-btn">Back to live</button>
+    </footer>
+
+    <div class="tooltip" id="tooltip" hidden></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
