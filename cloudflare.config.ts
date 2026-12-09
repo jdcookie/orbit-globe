@@ -22,8 +22,10 @@ export default defineConfig((ctx) => ({
     env: {
       DATA: bindings.r2({ name: "orbit-globe-data" }),
       LL2_BASE: bindings.text("https://ll.thespacedevs.com/2.3.0"),
-      // POST /api/refresh forces a re-fetch; only allowed outside production.
-      ALLOW_REFRESH: bindings.text(ctx.mode === "production" ? "false" : "true"),
+      // POST /api/refresh forces a re-fetch. Opt-in: only the local dev server
+      // (`vite`, mode "development") enables it; every other mode, deploys
+      // included, leaves it off. The Worker also rejects non-localhost hosts.
+      ALLOW_REFRESH: bindings.text(ctx.mode === "development" ? "true" : "false"),
     },
     observability: { enabled: true },
   },

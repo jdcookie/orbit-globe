@@ -3,7 +3,7 @@ import { SAT_GROUPS, type Launch, type LaunchSnapshot, type SatGroupKey } from "
 export interface Env {
   DATA: R2Bucket;
   LL2_BASE: string;
-  /** Set to "true" in .dev.vars to enable POST /api/refresh. */
+  /** "true" only for the local dev server; enables POST /api/refresh. */
   ALLOW_REFRESH?: string;
 }
 
@@ -190,7 +190,10 @@ export default {
     }
 
     if (url.pathname === "/api/refresh" && req.method === "POST") {
-      if (env.ALLOW_REFRESH !== "true") return new Response("Forbidden", { status: 403 });
+      // Unauthenticated, so local development only: it triggers upstream fetches
+      // that could get us rate-limited or blocked if anyone could call it.
+      const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
+      if (env.ALLOW_REFRESH !== "true" || !local) return new Response("Forbidden", { status: 403 });
       const only = url.searchParams.get("key");
       const targets = only ? DATASETS.filter((d) => d.key === only) : DATASETS;
       return Response.json(await refreshAll(targets, env));
