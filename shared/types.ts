@@ -35,6 +35,8 @@ export interface Launch {
 
 export interface LaunchSnapshot {
   updatedAt: string;
+  /** "live" = Launch Library 2 production API; "dev-mirror" = its dev server, a few days behind. */
+  source?: "live" | "dev-mirror";
   upcoming: Launch[];
   previous: Launch[];
 }

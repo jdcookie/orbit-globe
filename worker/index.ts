@@ -46,18 +46,43 @@ function satDataset(key: SatGroupKey): Dataset {
   };
 }
 
+/**
+ * LL2's development server: no rate limit, but its data runs a few days behind.
+ * Used only when the production API rate-limits us, which happens from Cloudflare
+ * because Workers share outbound IPs and LL2's free tier limits per IP.
+ */
+const LL2_DEV_BASE = "https://lldev.thespacedevs.com/2.3.0";
+/** Keep a production snapshot rather than replace it with dev data while it is younger than this. */
+const KEEP_LIVE_SNAPSHOT_MS = 12 * 3600 * 1000;
+
+async function launchSnapshot(base: string, source: LaunchSnapshot["source"]): Promise<LaunchSnapshot> {
+  const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
+  const [upcoming, previous] = await Promise.all([
+    fetchLaunches(base, `/launches/upcoming/?limit=60&mode=normal&hide_recent_previous=true`),
+    fetchLaunches(base, `/launches/previous/?limit=100&mode=normal&net__gte=${since}`),
+  ]);
+  return { updatedAt: new Date().toISOString(), source, upcoming, previous };
+}
+
 const launchesDataset: Dataset = {
   key: "launches.json",
   contentType: "application/json",
   maxAge: 5 * 60,
   async load(env) {
-    const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
-    const [upcoming, previous] = await Promise.all([
-      fetchLaunches(env, `/launches/upcoming/?limit=60&mode=normal&hide_recent_previous=true`),
-      fetchLaunches(env, `/launches/previous/?limit=100&mode=normal&net__gte=${since}`),
-    ]);
-    const snapshot: LaunchSnapshot = { updatedAt: new Date().toISOString(), upcoming, previous };
-    return JSON.stringify(snapshot);
+    try {
+      return JSON.stringify(await launchSnapshot(env.LL2_BASE, "live"));
+    } catch (err) {
+      if (!(err instanceof HttpError && err.status === 429)) throw err;
+      // Rate-limited. Don't overwrite a reasonably fresh production snapshot with older dev data.
+      const existing = await env.DATA.get("launches.json");
+      if (existing) {
+        const prev = (await existing.json()) as Partial<LaunchSnapshot>;
+        const age = Date.now() - Date.parse(prev.updatedAt ?? "");
+        if (prev.source === "live" && age < KEEP_LIVE_SNAPSHOT_MS) throw err;
+      }
+      console.warn("LL2 rate-limited; using the dev mirror");
+      return JSON.stringify(await launchSnapshot(LL2_DEV_BASE, "dev-mirror"));
+    }
   },
 };
 
@@ -71,11 +96,20 @@ const BY_KEY = new Map(DATASETS.map((d) => [d.key, d]));
 // Launch Library 2
 // ---------------------------------------------------------------------------
 
-async function fetchLaunches(env: Env, path: string): Promise<Launch[]> {
-  const res = await fetch(env.LL2_BASE + path, {
+class HttpError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+async function fetchLaunches(base: string, path: string): Promise<Launch[]> {
+  const res = await fetch(base + path, {
     headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
   });
-  if (!res.ok) throw new Error(`LL2 ${path}: HTTP ${res.status}`);
+  if (!res.ok) throw new HttpError(`LL2 ${base}${path}: HTTP ${res.status}`, res.status);
   const json = (await res.json()) as { results: any[] };
   return json.results.map(slimLaunch).filter((l): l is Launch => l !== null);
 }

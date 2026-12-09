@@ -197,6 +197,7 @@ if (launchResult.status === "fulfilled") {
   launches = new LaunchLayer(viewer, launchResult.value);
   list = setupLaunchList(viewer, launches, (v) => selectLaunch(v));
   status.push(`${launches.upcoming.length} upcoming launches`);
+  if (launchResult.value.source === "dev-mirror") status.push("launch times may lag a few days");
 } else {
   console.error(launchResult.reason);
   status.push("launch data unavailable");
