@@ -75,3 +75,8 @@ parsing it, which keeps it inside the free plan's CPU limit.
   non-commercial use with attribution; check Esri's terms (or swap the tile URL in
   `src/globe.ts`) before a public launch.
 - Pad coordinates come from LL2 and can be off by tens of metres.
+
+## License
+
+Code is [MIT](LICENSE). Data and imagery keep their own terms: CelesTrak,
+Launch Library 2 (The Space Devs), Esri World Imagery, and NASA Black Marble.
